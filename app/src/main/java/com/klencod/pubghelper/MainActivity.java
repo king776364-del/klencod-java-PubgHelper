@@ -38,12 +38,21 @@ public class MainActivity extends Activity {
     private static final int SUB = 0xFFB0BAC5;
 
     private static final String[] S_NAMES = {"مبتدئ (تحكم أكثر)", "متوازن (الأنسب للبداية)", "سريع (لمن تعوّد)"};
-    private static final int[][] SENS = {
-            {90, 45, 32, 26, 18},
-            {100, 50, 35, 28, 20},
-            {110, 58, 40, 32, 24}
+    private static final String[] CAM_LABELS = {"TPP (الشخصية، المركبة)", "الكاميرا (الهبوط بالمظلة)", "FPP (الشخصية)"};
+    private static final int[][] CAM = {
+            {100, 100, 90},
+            {120, 120, 100},
+            {140, 140, 120}
     };
-    private static final String[] S_LABELS = {"الكاميرا (بدون سكوب)", "ريد دوت / هولو", "سكوب 3x", "سكوب 4x", "سكوب 6x"};
+    private static final String[] SCOPE_LABELS = {
+            "مصوّب: نقطة استهداف حمراء، ثلاثي الأبعاد، حديدي، مائل",
+            "منظار ×2", "منظار ×3", "منظار ×4", "منظار ×6", "منظار ×8"
+    };
+    private static final int[][] SCOPE = {
+            {45, 38, 32, 26, 18, 10},
+            {50, 42, 35, 28, 20, 12},
+            {58, 48, 40, 32, 24, 14}
+    };
 
     private static final String[] T_NAMES = {"جوالك LT M50s (مقترح)", "جوال ضعيف", "جوال متوسط", "جوال قوي"};
     private static final String[] GFX = {
@@ -73,6 +82,14 @@ public class MainActivity extends Activity {
             {0.90f, 0.82f, 0.065f}, {0.77f, 0.76f, 0.055f}, {0.66f, 0.84f, 0.055f}, {0.60f, 0.62f, 0.055f},
             {0.22f, 0.20f, 0.05f}, {0.88f, 0.20f, 0.05f}
     };
+
+    private static final String[] W_NAMES = {"مواجهات قريبة", "متوازن (الأنسب للمبتدئ)", "بعيد (قنص)"};
+    private static final String[] W_TXT = {
+            "• Micro Uzi: سرعة إطلاق عالية، ممتاز داخل الغرف والمواجهات القريبة.\n• S12K أو S686 (شوتقن): ضربة أو ضربتان في المسافات القصيرة جداً، لكنها تحتاج دقة.\n• Groza: ضربتا رأس إلى ثلاث تكفي غالباً لإسقاط العدو.\n• M762: قوة كبيرة وارتداد أعلى، لمن تدرّب عليه.",
+            "• M416: ثابت وسهل التحكم، وهو أفضل بداية.\n• Micro Uzi: للغرف والمواجهات القريبة.\n• Kar98: طلقة رأس واحدة تقتل غالباً.\n• S12K: للاقتحامات القريبة جداً.",
+            "• M24: طلقة رأس واحدة تقتل غالباً حتى مع الخوذة، وتناسب الوقوف فوق حاوية عالية.\n• Kar98: بديل أخف، وطلقة الرأس تقتل غالباً.\n• M416: لتحمي نفسك إذا اقترب منك العدو.\n• Micro Uzi: للمواجهات القريبة المفاجئة."
+    };
+    private int wsel = 1;
 
     private LinearLayout content;
     private SharedPreferences sp;
@@ -202,40 +219,71 @@ public class MainActivity extends Activity {
     private void showHome() {
         reset("مساعد ببجي 🎯", true);
         content.addView(card("جاهز للكلاتش؟\nمضبوط على جوال LT M50s (رام 8GB، معالج MediaTek)\nتدريبات اليوم: " + todayCount()));
-        content.addView(btn("🎚 الحساسية الجاهزة", x -> showSens()));
+        content.addView(btn("🎚 الحساسية", x -> showSens()));
+        content.addView(btn("🌀 الجيروسكوب", x -> showGyro()));
         content.addView(btn("🖥 إعدادات الرسوميات", x -> showGfx()));
         content.addView(btn("🎮 وضع اللعب", x -> showGame()));
         content.addView(btn("⏱ التدريب اليومي", x -> showTrain()));
+        content.addView(btn("🔫 أسلحة المستودع", x -> showWarehouse()));
         content.addView(btn("🕹 تخطيط الأزرار", x -> showLayout()));
         content.addView(btn("🏆 دليل الكلاتش", x -> showClutch()));
         content.addView(card("التطبيق لا يطلب حسابك ولا يعدّل ملفات اللعبة. أنت تضبط الإعدادات بنفسك داخل اللعبة، وهذا يحمي حسابك من الحظر."));
     }
 
     private void showSens() {
-        reset("الحساسية الجاهزة", false);
+        reset("الحساسية", false);
+        content.addView(card("المسار في اللعبة:\nالإعدادات ← الحساسية ← الإعدادات الأساسية"));
         content.addView(tv("اختر أسلوبك:", 16, SUB, false));
         content.addView(choices(S_NAMES, style, i -> {
             style = i;
             showSens();
         }));
-        final int[] s = SENS[style];
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < s.length; i++) {
-            sb.append(S_LABELS[i]).append(": ").append(s[i]).append("%\n");
+        final int[] c = CAM[style];
+        final int[] s = SCOPE[style];
+        StringBuilder sb = new StringBuilder("حساسية الكاميرا (نظرة حرة)\n");
+        for (int i = 0; i < c.length; i++) {
+            sb.append("• ").append(CAM_LABELS[i]).append(": ").append(c[i]).append("%\n");
         }
-        sb.append("الجيروسكوب: ابدأ بدونه");
-        final String all = sb.toString();
+        sb.append("\nحساسية التصويب بالمنظار\n");
+        for (int i = 0; i < s.length; i++) {
+            sb.append("• ").append(SCOPE_LABELS[i]).append(": ").append(s[i]).append("%\n");
+        }
+        final String all = sb.toString().trim();
         content.addView(card(all));
         content.addView(btn("نسخ الأرقام", x -> {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             cm.setPrimaryClip(ClipData.newPlainText("sens", all));
             Toast.makeText(this, "تم النسخ", Toast.LENGTH_SHORT).show();
         }));
-        content.addView(card("كيف تضبطها:\n1) افتح اللعبة ثم الإعدادات ثم الحساسية.\n2) أدخل الأرقام في تبويب الكاميرا وتبويب التصويب (ADS).\n3) ادخل ساحة التدريب وجرّب 10 دقائق.\n4) إن كان التصويب سريعاً قلّل 5 إلى 10، وإن كان بطيئاً زِد 5 إلى 10.\n\nهذه أرقام بداية وليست سحراً، وتختلف يد كل لاعب."));
+        content.addView(card("كيف تضبطها:\n1) افتح الإعدادات ثم الحساسية، وابقَ في تبويب «الإعدادات الأساسية».\n2) ضع أرقام «حساسية الكاميرا (نظرة حرة)»، ثم انزل لأرقام التصويب بالمنظار (ستجد ×6 و×8 في الأسفل).\n3) اضغط «تعديل ساحات التدريب» في أعلى الصفحة وجرّب 10 دقائق.\n4) إذا كان التصويب سريعاً قلّل 5 إلى 10، وإذا كان بطيئاً زِد 5 إلى 10.\n\nتبويب «الإعدادات المتقدمة» فيه حساسية الجيروسكوب وإعدادات مخصصة لكل نوع سلاح (AR وSMG وغيرها)."));
+        content.addView(card("قيمك الحالية في اللعبة (من صورك):\n• الكاميرا: TPP 140%، المظلة 140%، FPP 120%\n• منظار ×6: 15%، ومنظار ×8: 12%\nالكاميرا عندك قريبة من أسلوب «سريع»."));
+        content.addView(btn("🌀 الجيروسكوب", x -> showGyro()));
+    }
+
+    private void showGyro() {
+        reset("الجيروسكوب", false);
+        content.addView(card("حالة الجيروسكوب عندك (من صورك):\n• جيروسكوب: «تشغيل دائمًا» ✅ مفعّل\n• عكس الجيروسكوب: إيقاف\n• تصويب العبوات المتفجرة بالجيروسكوب: تشغيل\n• حساسية الجيروسكوب ADS: تشغيل"));
+        content.addView(card("حساسية الجيروسكوب الحالية (الحساسية ← الإعدادات المتقدمة):\n• بدون منظار TPP: 302%\n• بدون منظار FPP: 278%\n• تصويب منظور الشخص الثالث: 200%\n• تصويب منظور الشخص الأول: 199%"));
+        content.addView(card("أين تجده في اللعبة:\nالإعدادات ← عناصر التحكم ← إعدادات إطلاق النار ← جيروسكوب، وفيه ثلاثة خيارات: إيقاف، تشغيل المنظار، تشغيل دائمًا."));
+        content.addView(card("أي خيار تختار؟\n• إيقاف: للمبتدئ حتى تثبت يده على اللمس.\n• تشغيل المنظار: يعمل الجيروسكوب عند التصويب بالمنظار فقط، وهو أسهل للتحكم بالارتداد.\n• تشغيل دائمًا: يتحرك التصويب مع ميلان الجوال في كل وقت، ويناسب من تعوّد عليه.\n\nإذا اهتز تصويبك أو تحرك بدون قصد، جرّب «تشغيل المنظار» أو قلّل القيم 20 إلى 30، وجرّبها في ساحة التدريب."));
+    }
+
+    private void showWarehouse() {
+        reset("أسلحة المستودع", false);
+        content.addView(card("هذا للمستودع (حرب الفرق TDM). الأسلحة المتاحة تفتح بحسب مستواك، فاختر من القائمة ما هو مفتوح عندك."));
+        content.addView(tv("اختر أسلوبك:", 16, SUB, false));
+        content.addView(choices(W_NAMES, wsel, i -> {
+            wsel = i;
+            showWarehouse();
+        }));
+        content.addView(card(W_TXT[wsel]));
+        content.addView(card("كيف تقتل بضربة أو ضربتين:\n• صوّب على الرأس دائماً، فهو أسرع طريق للقتل.\n• القناصة (M24 وKar98): لا تتحرك بعد الطلقة، واختبئ خلف الغطاء وبدّل الزاوية.\n• الشوتقن: اقترب من الباب أو الزاوية، ولا تصوّب من بعيد.\n• لا تكرر الظهور من نفس المكان، فالعدو يتوقعك.\n• خذ سلاحاً قريباً وآخر بعيداً حتى تغطي كل المسافات."));
+        content.addView(card("تنبيه: هذه الأسلحة هي الأكثر ذكراً في أدلة المستودع، لكن اللعبة تتغيّر مع التحديثات وتختلف الأسلحة المفتوحة من لاعب لآخر. جرّب في المباريات وغيّر التشكيلة حسب ما يناسبك."));
     }
 
     private void showGfx() {
-        reset("إعدادات الرسوميات", false);
+        reset("الرسومات الجرافيكية", false);
+        content.addView(card("المسار في اللعبة:\nالإعدادات ← الرسومات الجرافيكية"));
         content.addView(tv("اختر قوة جوالك:", 16, SUB, false));
         content.addView(choices(T_NAMES, tier, i -> {
             tier = i;
@@ -341,7 +389,7 @@ public class MainActivity extends Activity {
         } else {
             content.addView(card("• الإبهامان: الحركة والكاميرا فقط.\n• السبابتان: زرا النار وزرا الميل يمين ويسار، فتطلّ من خلف الغطاء وتطلق بدون أن تتوقف.\n• هذا الأسلوب أسرع في الكلاتش، لكنه يحتاج تدريباً، فابدأ بـ 3 أصابع."));
         }
-        content.addView(card("كيف تطبّقه:\n1) الإعدادات ثم التحكم ثم تخصيص التخطيط.\n2) اختر نفس عدد الأصابع.\n3) اسحب كل زر إلى مكانه في الرسم، وكبّر زر النار قليلاً.\n4) اضغط حفظ، ثم جرّبه في ساحة التدريب.\n\nالأماكن تقريبية، فعدّلها حسب حجم يدك وجوالك."));
+        content.addView(card("كيف تطبّقه:\n1) من الإعدادات افتح «عناصر التحكم» وابحث عن «تخصيص التخطيط».\n2) اختر نفس عدد الأصابع.\n3) اسحب كل زر إلى مكانه في الرسم، وكبّر زر النار قليلاً.\n4) اضغط «حفظ» (و«إعادة التعيين» ترجعه كما كان)، ثم جرّبه في ساحة التدريب.\n\nالأماكن تقريبية، فعدّلها حسب حجم يدك وجوالك."));
     }
 
     private class LayoutView extends View {
