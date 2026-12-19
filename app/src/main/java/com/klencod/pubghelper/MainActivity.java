@@ -9,6 +9,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.CountDownTimer;
@@ -58,6 +61,19 @@ public class MainActivity extends Activity {
     };
     private static final int[] D_MIN = {5, 5, 3, 3};
 
+    private static final String[] F_NAMES = {"3 أصابع (للبداية)", "4 أصابع (لما تتعود)"};
+    private static final String[] B_NAMES3 = {"حركة", "نار", "نار", "سكوب", "قفز", "انحناء", "انبطاح", "تعبئة"};
+    private static final float[][] B_POS3 = {
+            {0.14f, 0.68f, 0.13f}, {0.10f, 0.36f, 0.07f}, {0.90f, 0.52f, 0.09f}, {0.74f, 0.40f, 0.06f},
+            {0.90f, 0.82f, 0.065f}, {0.77f, 0.76f, 0.055f}, {0.66f, 0.84f, 0.055f}, {0.60f, 0.62f, 0.055f}
+    };
+    private static final String[] B_NAMES4 = {"حركة", "نار", "نار", "سكوب", "قفز", "انحناء", "انبطاح", "تعبئة", "ميل", "ميل"};
+    private static final float[][] B_POS4 = {
+            {0.14f, 0.68f, 0.13f}, {0.10f, 0.40f, 0.07f}, {0.90f, 0.52f, 0.09f}, {0.74f, 0.40f, 0.06f},
+            {0.90f, 0.82f, 0.065f}, {0.77f, 0.76f, 0.055f}, {0.66f, 0.84f, 0.055f}, {0.60f, 0.62f, 0.055f},
+            {0.22f, 0.20f, 0.05f}, {0.88f, 0.20f, 0.05f}
+    };
+
     private LinearLayout content;
     private SharedPreferences sp;
     private CountDownTimer timer;
@@ -65,6 +81,7 @@ public class MainActivity extends Activity {
     private boolean onHome = true;
     private int style = 1;
     private int tier = 0;
+    private int fingers = 0;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -189,6 +206,7 @@ public class MainActivity extends Activity {
         content.addView(btn("🖥 إعدادات الرسوميات", x -> showGfx()));
         content.addView(btn("🎮 وضع اللعب", x -> showGame()));
         content.addView(btn("⏱ التدريب اليومي", x -> showTrain()));
+        content.addView(btn("🕹 تخطيط الأزرار", x -> showLayout()));
         content.addView(btn("🏆 دليل الكلاتش", x -> showClutch()));
         content.addView(card("التطبيق لا يطلب حسابك ولا يعدّل ملفات اللعبة. أنت تضبط الإعدادات بنفسك داخل اللعبة، وهذا يحمي حسابك من الحظر."));
     }
@@ -304,5 +322,69 @@ public class MainActivity extends Activity {
         reset("دليل الكلاتش", false);
         content.addView(card("1) اسمع قبل ما تتحرك\nالسماعات تعطيك اتجاه الأقدام والطلقات. لا تطلع للمكشوف قبل ما تعرف أين العدو.\n\n2) اختر غطاءً ثابتاً\nجدار أو صخرة أو بيت بمدخل واحد. لا تجرِ في الأرض المفتوحة.\n\n3) الدخان قبل التقدم\nارمِ دخاناً قبل إنعاش زميلك أو التقدم، فهو يقطع نظر العدو عنك.\n\n4) عدو واحد في كل مرة\nركّز على الأقرب، وإذا نزلت صحتك ارجع للغطاء وعالج.\n\n5) جهّز نفسك\nحافظ على الضمادات والمسكنات، وبدّل الذخيرة قبل أن تفرغ.\n\n6) اهدأ\nأغلب الخسارات تأتي من التسرّع. اللاعب الهادئ يكسب أغلب المواجهات الأخيرة."));
         content.addView(card("تمرين مفيد: قبل كل مباراة جرّب دقيقتين في ساحة التدريب على الارتداد."));
+    }
+
+    private void showLayout() {
+        reset("تخطيط الأزرار", false);
+        content.addView(tv("اختر عدد الأصابع:", 16, SUB, false));
+        content.addView(choices(F_NAMES, fingers, i -> {
+            fingers = i;
+            showLayout();
+        }));
+        LayoutView lv = new LayoutView(this,
+                fingers == 0 ? B_NAMES3 : B_NAMES4,
+                fingers == 0 ? B_POS3 : B_POS4);
+        lv.setLayoutParams(lp());
+        content.addView(lv);
+        if (fingers == 0) {
+            content.addView(card("• الإبهام الأيسر: عصا الحركة.\n• الإبهام الأيمن: الكاميرا والتصويب، ويصل لأزرار القفز والانحناء والانبطاح.\n• السبابة: زر النار (اليمين أو اليسار حسب راحتك).\n• زر السكوب قرب النار اليمين، فتفتح السكوب وتطلق بسرعة."));
+        } else {
+            content.addView(card("• الإبهامان: الحركة والكاميرا فقط.\n• السبابتان: زرا النار وزرا الميل يمين ويسار، فتطلّ من خلف الغطاء وتطلق بدون أن تتوقف.\n• هذا الأسلوب أسرع في الكلاتش، لكنه يحتاج تدريباً، فابدأ بـ 3 أصابع."));
+        }
+        content.addView(card("كيف تطبّقه:\n1) الإعدادات ثم التحكم ثم تخصيص التخطيط.\n2) اختر نفس عدد الأصابع.\n3) اسحب كل زر إلى مكانه في الرسم، وكبّر زر النار قليلاً.\n4) اضغط حفظ، ثم جرّبه في ساحة التدريب.\n\nالأماكن تقريبية، فعدّلها حسب حجم يدك وجوالك."));
+    }
+
+    private class LayoutView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final String[] names;
+        private final float[][] pos;
+
+        LayoutView(Context c, String[] names, float[][] pos) {
+            super(c);
+            this.names = names;
+            this.pos = pos;
+        }
+
+        @Override
+        protected void onMeasure(int wSpec, int hSpec) {
+            int width = View.MeasureSpec.getSize(wSpec);
+            setMeasuredDimension(width, width / 2);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float w = getWidth();
+            float h = getHeight();
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(CARD);
+            c.drawRoundRect(new RectF(0, 0, w, h), dp(12), dp(12), paint);
+            for (int i = 0; i < names.length; i++) {
+                float cx = pos[i][0] * w;
+                float cy = pos[i][1] * h;
+                float r = pos[i][2] * w;
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(0x33F5A623);
+                c.drawCircle(cx, cy, r, paint);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(dp(2));
+                paint.setColor(ACC);
+                c.drawCircle(cx, cy, r, paint);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(TXT);
+                paint.setTextAlign(Paint.Align.CENTER);
+                paint.setTextSize(w * 0.03f);
+                c.drawText(names[i], cx, cy + paint.getTextSize() / 3f, paint);
+            }
+        }
     }
 }
